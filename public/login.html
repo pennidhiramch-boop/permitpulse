@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PermitPulse — Sign In</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0b1120;
+            color: #f4f7fb;
+            font-family: "DM Sans", sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 430px;
+            background: #111a2b;
+            border: 1px solid #253149;
+            border-radius: 24px;
+            padding: 38px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
+        }
+
+        .brand {
+            font-family: "Syne", sans-serif;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 34px;
+        }
+
+        .brand span {
+            color: #c7f36b;
+        }
+
+        h1 {
+            font-family: "Syne", sans-serif;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #8996ad;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #0b1120;
+            padding: 5px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .tabs button {
+            flex: 1;
+            border: 0;
+            padding: 11px;
+            border-radius: 9px;
+            background: transparent;
+            color: #8996ad;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .tabs button.active {
+            background: #c7f36b;
+            color: #111827;
+            font-weight: 700;
+        }
+
+        .field {
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #b7c1d3;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            background: #0b1120;
+            border: 1px solid #29364d;
+            border-radius: 11px;
+            padding: 14px;
+            color: white;
+            font: inherit;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #c7f36b;
+        }
+
+        .submit {
+            width: 100%;
+            border: 0;
+            border-radius: 11px;
+            background: #c7f36b;
+            color: #111827;
+            padding: 15px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .submit:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .message {
+            display: none;
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.error {
+            display: block;
+            background: #3a1e2a;
+            color: #ffb6c7;
+        }
+
+        .message.success {
+            display: block;
+            background: #23351c;
+            color: #d5f9a2;
+        }
+
+        .footer {
+            text-align: center;
+            color: #68758c;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="login-card">
+        <div class="brand">Permit<span>Pulse</span></div>
+
+        <h1 id="heading">Welcome back</h1>
+        <p class="subtitle" id="subtitle">
+            Sign in to discover your next opportunity.
+        </p>
+
+        <div class="tabs">
+            <button type="button" id="loginTab" class="active">Sign in</button>
+            <button type="button" id="registerTab">Create account</button>
+        </div>
+
+        <form id="authForm">
+            <div class="field" id="nameField" hidden>
+                <label for="name">Full name</label>
+                <input id="name" type="text" autocomplete="name">
+            </div>
+
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" type="email" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+            </div>
+
+            <button class="submit" id="submitButton" type="submit">
+                Sign in
+            </button>
+
+            <div class="message" id="message"></div>
+        </form>
+
+        <p class="footer">PermitPulse · Signals before the signs</p>
+    </main>
+
+    <script>
+        const loginTab = document.getElementById("loginTab");
+        const registerTab = document.getElementById("registerTab");
+        const nameField = document.getElementById("nameField");
+        const nameInput = document.getElementById("name");
+        const emailInput = document.getElementById("email");
+        const passwordInput = document.getElementById("password");
+        const heading = document.getElementById("heading");
+        const subtitle = document.getElementById("subtitle");
+        const submitButton = document.getElementById("submitButton");
+        const message = document.getElementById("message");
+        const form = document.getElementById("authForm");
+
+        let mode = "login";
+
+        function setMode(newMode) {
+            mode = newMode;
+            const registering = mode === "register";
+
+            loginTab.classList.toggle("active", !registering);
+            registerTab.classList.toggle("active", registering);
+
+            nameField.hidden = !registering;
+            nameInput.required = registering;
+
+            heading.textContent = registering ? "Create your account" : "Welcome back";
+            subtitle.textContent = registering
+                ? "Start finding opportunities with PermitPulse."
+                : "Sign in to discover your next opportunity.";
+
+            submitButton.textContent = registering ? "Create account" : "Sign in";
+            passwordInput.autocomplete = registering ? "new-password" : "current-password";
+            message.className = "message";
+            message.textContent = "";
+        }
+
+        loginTab.addEventListener("click", () => setMode("login"));
+        registerTab.addEventListener("click", () => setMode("register"));
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            message.className = "message";
+            message.textContent = "";
+            submitButton.disabled = true;
+            submitButton.textContent = "Please wait...";
+
+            const payload = {
+                email: emailInput.value.trim(),
+                password: passwordInput.value
+            };
+
+            if (mode === "register") {
+                payload.name = nameInput.value.trim();
+            }
+
+            try {
+                const response = await fetch(
+                    mode === "register" ? "/api/auth/register" : "/api/auth/login",
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "same-origin",
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || result.message || "Unable to sign in.");
+                }
+
+                message.className = "message success";
+                message.textContent = "Success! Opening your dashboard...";
+
+                window.location.href = "/dashboard.html";
+            } catch (error) {
+                message.className = "message error";
+                message.textContent = error.message || "Something went wrong.";
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = mode === "register" ? "Create account" : "Sign in";
+            }
+        });
+
+        fetch("/api/auth/me", { credentials: "same-origin" })
+            .then(response => {
+                if (response.ok) {
+                    window.location.href = "/dashboard.html";
+                }
+            })
+            .catch(() => { });
+
+        setMode("login");
+    </script>
+</body>
+
+</html>

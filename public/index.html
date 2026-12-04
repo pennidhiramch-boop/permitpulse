@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101C2C">
+    <meta name="description"
+        content="PermitPulse helps independent commercial signage businesses discover potential projects from public records.">
+    <title>PermitPulse — Find the Signal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body id="top">
+
+    <!-- NAVIGATION -->
+    <nav class="navbar" aria-label="Main navigation">
+
+        <a href="#top" class="brand" aria-label="PermitPulse home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="15" stroke="currentColor" stroke-width="1.4" />
+                    <circle cx="20" cy="20" r="9" stroke="currentColor" stroke-width="1.4" />
+                    <circle cx="20" cy="20" r="3" fill="currentColor" />
+                    <path d="M20 2V11M20 29V38M2 20H11M29 20H38" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+            </span>
+
+            <span class="brand-name">PermitPulse</span>
+        </a>
+
+        <div class="nav-center" id="navLinks">
+            <a href="#method">How it works</a>
+            <a href="#signals">Signal preview</a>
+            <a href="#about">Our approach</a>
+        </div>
+
+        <a class="nav-cta" href="#early-access">
+            Get early access <span aria-hidden="true">↗</span>
+        </a>
+
+        <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Toggle navigation" aria-expanded="false"
+            aria-controls="navLinks">
+            <span></span>
+            <span></span>
+        </button>
+
+    </nav>
+
+
+    <main>
+
+        <!-- HERO -->
+        <section class="hero section-shell" aria-labelledby="heroTitle">
+
+            <div class="hero-copy">
+
+                <div class="eyebrow">
+                    <span class="pulse-dot"></span>
+                    <span>PROJECT INTELLIGENCE / 001</span>
+                </div>
+
+                <h1 id="heroTitle">
+                    THE NEXT<br>
+                    PROJECT IS<br>
+                    <span class="lime-text">HIDING IN</span><br>
+                    <span class="outline-text">PLAIN SIGHT.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Commercial projects leave signals in public records.
+                    PermitPulse helps your signage business find the ones worth looking into.
+                </p>
+
+                <div class="hero-actions">
+
+                    <a href="#signals" class="button-primary">
+                        Explore project signals <span>↗</span>
+                    </a>
+
+                    <a href="#method" class="button-secondary">
+                        <span class="play-symbol">↘</span>
+                        See how it works
+                    </a>
+
+                </div>
+
+                <div class="hero-footnote">
+                    <span class="footnote-line"></span>
+                    <span>BUILT FOR INDEPENDENT COMMERCIAL SIGN BUSINESSES</span>
+                </div>
+
+            </div>
+
+
+            <!-- RADAR VISUAL -->
+            <div class="hero-visual">
+
+                <div class="visual-topline">
+                    <span class="mono-label">SIGNAL RADAR</span>
+                    <span class="visual-index">PP / 001</span>
+                </div>
+
+                <div class="radar-visual">
+
+                    <div class="radar-grid"></div>
+
+                    <div class="radar-circle circle-one"></div>
+                    <div class="radar-circle circle-two"></div>
+                    <div class="radar-circle circle-three"></div>
+
+                    <div class="radar-cross cross-horizontal"></div>
+                    <div class="radar-cross cross-vertical"></div>
+
+                    <div class="radar-sweep"></div>
+
+                    <span class="radar-coordinate coordinate-one">
+                        TERRITORY / SAMPLE
+                    </span>
+
+                    <span class="radar-coordinate coordinate-two">
+                        PUBLIC SIGNALS
+                    </span>
+
+                    <div class="signal-point point-one">
+                        <span class="signal-ring"></span>
+                        <span class="signal-core"></span>
+                    </div>
+
+                    <div class="signal-point point-two">
+                        <span class="signal-ring"></span>
+                        <span class="signal-core"></span>
+                    </div>
+
+                    <div class="signal-point point-three">
+                        <span class="signal-ring"></span>
+                        <span class="signal-core"></span>
+                    </div>
+
+                    <div class="radar-center">
+                        <span>PP</span>
+                    </div>
+
+                    <div class="radar-legend">
+                        <span>
+                            <i class="legend-dot"></i>
+                            POTENTIAL PROJECT
+                        </span>
+
+                        <span>
+                            <i class="legend-dot legend-muted"></i>
+                            SAMPLE TERRITORY
+                        </span>
+                    </div>
+
+                </div>
+
+
+                <!-- FLOATING SIGNAL CARD -->
+                <div class="signal-card floating-card">
+
+                    <div class="signal-card-header">
+
+                        <span class="signal-status">
+                            <span class="pulse-dot"></span>
+                            SAMPLE SIGNAL
+                        </span>
+
+                        <span class="signal-id">PP-0001</span>
+
+                    </div>
+
+                    <div class="signal-card-body">
+
+                        <div class="signal-icon">R</div>
+
+                        <div>
+                            <h3>Retail fit-out</h3>
+                            <p>Illustrative record · Sample territory</p>
+                        </div>
+
+                    </div>
+
+                    <div class="signal-card-bottom">
+
+                        <span>Potential signage relevance</span>
+
+                        <span class="relevance-tag">
+                            REVIEW
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="visual-disclaimer">
+                    <span>CONCEPT PREVIEW</span>
+                    <span>NOT LIVE DATA</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- TICKER -->
+        <section class="ticker">
+
+            <div class="ticker-track">
+
+                <span>PUBLIC RECORDS</span>
+                <i>✳</i>
+
+                <span>PROJECT DISCOVERY</span>
+                <i>✳</i>
+
+                <span>TERRITORY INTELLIGENCE</span>
+                <i>✳</i>
+
+                <span>COMMERCIAL SIGNAGE</span>
+                <i>✳</i>
+
+                <span>PUBLIC RECORDS</span>
+                <i>✳</i>
+
+                <span>PROJECT DISCOVERY</span>
+                <i>✳</i>
+
+                <span>TERRITORY INTELLIGENCE</span>
+                <i>✳</i>
+
+                <span>COMMERCIAL SIGNAGE</span>
+                <i>✳</i>
+
+            </div>
+
+        </section>
+
+
+        <!-- PROBLEM -->
+        <section class="problem section-shell" id="about">
+
+            <div class="section-marker">
+                <span>01 / THE PROBLEM</span>
+                <span>OPPORTUNITY ISN'T ALWAYS OBVIOUS</span>
+            </div>
+
+            <div class="problem-layout">
+
+                <div class="problem-heading">
+
+                    <h2>
+                        You're looking<br>
+                        for work.
+                    </h2>
+
+                    <h2 class="lime-text">
+                        It's already<br>
+                        being recorded.
+                    </h2>
+
+                </div>
+
+
+                <div class="problem-copy">
+
+                    <p class="large-copy">
+                        Somewhere in a business's territory, a new store is being planned.
+                        A restaurant is being renovated. An office is getting a new fit-out.
+                    </p>
+
+                    <p>
+                        Early project information can appear across public planning and permit sources.
+                        Finding, checking and following those sources manually takes time.
+                    </p>
+
+                    <div class="problem-statement">
+
+                        <span class="statement-mark">↗</span>
+
+                        <p>
+                            What if the signals were easier to find?
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="problem-strip">
+
+                <div class="problem-item">
+                    <span class="strip-number">01</span>
+                    <span>SCATTERED SOURCES</span>
+                    <span class="strip-arrow">↗</span>
+                </div>
+
+                <div class="problem-item">
+                    <span class="strip-number">02</span>
+                    <span>TIME-CONSUMING SEARCH</span>
+                    <span class="strip-arrow">↗</span>
+                </div>
+
+                <div class="problem-item">
+                    <span class="strip-number">03</span>
+                    <span>MISSED PROJECT SIGNALS</span>
+                    <span class="strip-arrow">↗</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- HOW IT WORKS -->
+        <section class="method section-shell" id="method">
+
+            <div class="section-marker">
+                <span>02 / THE METHOD</span>
+                <span>FROM RECORD TO RELEVANCE</span>
+            </div>
+
+            <div class="method-intro">
+
+                <h2>
+                    WE FIND THE<br>
+                    <span class="lime-text">SIGNAL.</span>
+                </h2>
+
+                <p>
+                    A clearer workflow for discovering potentially relevant commercial projects
+                    using public information.
+                </p>
+
+            </div>
+
+
+            <div class="method-grid">
+
+
+                <!-- STEP 1 -->
+                <article class="method-card">
+
+                    <div class="method-card-top">
+                        <span class="method-number">01</span>
+                        <span class="method-symbol">⌕</span>
+                    </div>
+
+                    <div class="method-line"></div>
+
+                    <h3>Monitor</h3>
+
+                    <p>
+                        Check selected public planning and permit sources
+                        for newly published project records.
+                    </p>
+
+                    <span class="method-label">
+                        PUBLIC SOURCES
+                    </span>
+
+                </article>
+
+
+                <!-- STEP 2 -->
+                <article class="method-card">
+
+                    <div class="method-card-top">
+                        <span class="method-number">02</span>
+                        <span class="method-symbol">⌘</span>
+                    </div>
+
+                    <div class="method-line"></div>
+
+                    <h3>Match</h3>
+
+                    <p>
+                        Filter records by territory, project type and
+                        potential relevance to commercial signage.
+                    </p>
+
+                    <span class="method-label">
+                        RELEVANCE FILTERING
+                    </span>
+
+                </article>
+
+
+                <!-- STEP 3 -->
+                <article class="method-card">
+
+                    <div class="method-card-top">
+                        <span class="method-number">03</span>
+                        <span class="method-symbol">↗</span>
+                    </div>
+
+                    <div class="method-line"></div>
+
+                    <h3>Discover</h3>
+
+                    <p>
+                        Review organised project information, original source links
+                        and possible signage needs.
+                    </p>
+
+                    <span class="method-label">
+                        PROJECT INTELLIGENCE
+                    </span>
+
+                </article>
+
+
+                <!-- STEP 4 -->
+                <article class="method-card">
+
+                    <div class="method-card-top">
+                        <span class="method-number">04</span>
+                        <span class="method-symbol">✓</span>
+                    </div>
+
+                    <div class="method-line"></div>
+
+                    <h3>Follow up</h3>
+
+                    <p>
+                        Keep track of the projects you decide to contact
+                        and manage your own pipeline.
+                    </p>
+
+                    <span class="method-label">
+                        OPPORTUNITY TRACKING
+                    </span>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- SIGNAL PREVIEW -->
+        <section class="signals-section section-shell" id="signals">
+
+            <div class="section-marker">
+                <span>03 / SIGNAL PREVIEW</span>
+                <span>THE KIND OF INFORMATION WE ORGANISE</span>
+            </div>
+
+            <div class="signals-heading">
+
+                <div>
+                    <h2>
+                        NOT JUST DATA.<br>
+                        <span class="lime-text">CONTEXT.</span>
+                    </h2>
+                </div>
+
+                <p>
+                    Public records are only the beginning.
+                    The aim is to make project details easier to review and evaluate.
+                </p>
+
+            </div>
+
+
+            <div class="signal-list">
+
+
+                <!-- SIGNAL 1 -->
+                <article class="signal-row">
+
+                    <div class="signal-row-index">
+                        001
+                    </div>
+
+                    <div class="signal-row-main">
+
+                        <span class="signal-category">
+                            RETAIL
+                        </span>
+
+                        <h3>Retail development</h3>
+
+                        <p>
+                            Commercial construction · Illustrative
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-context">
+
+                        <span class="context-label">
+                            POTENTIAL RELEVANCE
+                        </span>
+
+                        <p>
+                            Exterior signage, storefront branding or wayfinding.
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-arrow">
+                        ↗
+                    </div>
+
+                </article>
+
+
+                <!-- SIGNAL 2 -->
+                <article class="signal-row">
+
+                    <div class="signal-row-index">
+                        002
+                    </div>
+
+                    <div class="signal-row-main">
+
+                        <span class="signal-category">
+                            HOSPITALITY
+                        </span>
+
+                        <h3>Restaurant renovation</h3>
+
+                        <p>
+                            Commercial fit-out · Illustrative
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-context">
+
+                        <span class="context-label">
+                            POTENTIAL RELEVANCE
+                        </span>
+
+                        <p>
+                            Storefront signs, menu boards or interior branding.
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-arrow">
+                        ↗
+                    </div>
+
+                </article>
+
+
+                <!-- SIGNAL 3 -->
+                <article class="signal-row">
+
+                    <div class="signal-row-index">
+                        003
+                    </div>
+
+                    <div class="signal-row-main">
+
+                        <span class="signal-category">
+                            COMMERCIAL
+                        </span>
+
+                        <h3>Office fit-out</h3>
+
+                        <p>
+                            Interior renovation · Illustrative
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-context">
+
+                        <span class="context-label">
+                            POTENTIAL RELEVANCE
+                        </span>
+
+                        <p>
+                            Lobby signs, room identification or directional signs.
+                        </p>
+
+                    </div>
+
+                    <div class="signal-row-arrow">
+                        ↗
+                    </div>
+
+                </article>
+
+
+            </div>
+
+
+            <div class="data-note">
+
+                <span class="data-note-icon">
+                    i
+                </span>
+
+                <p>
+                    These are illustrative examples, not real leads.
+                    Actual project records will be presented with their original sources
+                    when collected and checked.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- OUR APPROACH -->
+        <section class="difference section-shell">
+
+            <div class="difference-box">
+
+                <div class="difference-left">
+
+                    <span class="section-marker-inline">
+                        04 / OUR APPROACH
+                    </span>
+
+                    <h2>
+                        Less searching.<br>
+                        <span class="lime-text">More signal.</span>
+                    </h2>
+
+                </div>
+
+
+                <div class="difference-right">
+
+
+                    <div class="difference-point">
+
+                        <span>↗</span>
+
+                        <div>
+                            <h3>Source-linked</h3>
+
+                            <p>
+                                Collected project information should link back
+                                to its original public record.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="difference-point">
+
+                        <span>⌕</span>
+
+                        <div>
+                            <h3>Territory focused</h3>
+
+                            <p>
+                                Explore projects within the locations
+                                your business wants to serve.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="difference-point">
+
+                        <span>◎</span>
+
+                        <div>
+                            <h3>Trade aware</h3>
+
+                            <p>
+                                Surface project types that may create
+                                commercial signage requirements.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    <div class="difference-point">
+
+                        <span>↻</span>
+
+                        <div>
+                            <h3>Ongoing discovery</h3>
+
+                            <p>
+                                Make repeat source-checking easier,
+                                rather than starting from scratch each time.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- EARLY ACCESS -->
+        <section class="access-section section-shell" id="early-access">
+
+            <div class="access-decoration">
+
+                <span class="access-circle circle-a"></span>
+                <span class="access-circle circle-b"></span>
+                <span class="access-circle circle-c"></span>
+
+            </div>
+
+
+            <div class="access-content">
+
+                <span class="section-marker-inline">
+                    05 / EARLY ACCESS
+                </span>
+
+                <h2>
+                    YOUR NEXT<br>
+                    PROJECT COULD<br>
+                    <span class="lime-text">START HERE.</span>
+                </h2>
+
+                <p>
+                    We're exploring a smarter way for commercial signage businesses
+                    to discover potential projects from public records.
+                </p>
+
+
+                <form id="earlyAccessForm" class="access-form">
+
+                    <label class="sr-only" for="accessEmail">
+                        Business email
+                    </label>
+
+                    <input type="email" id="accessEmail" name="email" placeholder="Your business email"
+                        autocomplete="email" required>
+
+                    <button type="submit">
+                        Request access <span>↗</span>
+                    </button>
+
+                </form>
+
+
+                <div id="accessMessage" class="access-message" aria-live="polite"></div>
+
+
+                <span class="access-small">
+                    EARLY ACCESS INTEREST / SIGNUP IS A DEMO
+                </span>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="footer-top">
+
+            <a href="#top" class="brand footer-brand">
+
+                <span class="brand-mark">
+
+                    <svg viewBox="0 0 40 40" fill="none">
+
+                        <circle cx="20" cy="20" r="15" stroke="currentColor" stroke-width="1.4" />
+
+                        <circle cx="20" cy="20" r="9" stroke="currentColor" stroke-width="1.4" />
+
+                        <circle cx="20" cy="20" r="3" fill="currentColor" />
+
+                        <path d="M20 2V11M20 29V38M2 20H11M29 20H38" stroke="currentColor" stroke-width="1.4" />
+
+                    </svg>
+
+                </span>
+
+                <span class="brand-name">
+                    PermitPulse
+                </span>
+
+            </a>
+
+
+            <span class="footer-tagline">
+                FIND THE SIGNAL.
+            </span>
+
+        </div>
+
+
+        <div class="footer-bottom">
+
+            <span>
+                © 2026 PermitPulse
+            </span>
+
+            <span>
+                PROJECT INTELLIGENCE FOR SIGN BUSINESSES
+            </span>
+
+            <a href="#top">
+                BACK TO TOP ↑
+            </a>
+
+        </div>
+
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
