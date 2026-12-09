@@ -12,14 +12,16 @@ const PgSession = require("connect-pg-simple")(session);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// DATABASE
+// SESSION SECRET
+if (!process.env.SESSION_SECRET) {
+    console.error("SESSION_SECRET is missing. Add it to your .env file or Vercel environment variables.");
+}
 
+// DATABASE
 const pool = process.env.DATABASE_URL
     ? new Pool({
         connectionString: process.env.DATABASE_URL,
-        ssl: {
-            rejectUnauthorized: false
-        }
+        ssl: { rejectUnauthorized: false }
     })
     : new Pool({
         host: process.env.DB_HOST || "localhost",
@@ -30,34 +32,10 @@ const pool = process.env.DATABASE_URL
     });
 
 // MIDDLEWARE
+app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-app.use(session({
-    store: new PgSession({
-        pool,
-        createTableIfMissing: true
-    }),
-    secret: process.env.SESSION_SECRET ||
-        "permitpulse-local-development-secret",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 7 * 24 * 60 * 60 * 1000
-    }
-}));
-
-function requireAuth(req, res, next) {
-    if (!req.session.userId) {
-        return res.status(401).json({
-            message: "Please log in first"
-        });
-    }
-    next();
-}
 
 // DATABASE SETUP
 async function initializeDatabase() {
@@ -87,8 +65,7 @@ async function initializeDatabase() {
 
     await pool.query(`
         ALTER TABLE signals
-        ADD COLUMN IF NOT EXISTS user_id UUID
-        REFERENCES users(id) ON DELETE CASCADE
+        ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE
     `);
 
     await pool.query(`
@@ -99,8 +76,7 @@ async function initializeDatabase() {
     `);
 
     await pool.query(`
-        CREATE UNIQUE INDEX IF NOT EXISTS
-        unique_public_signal_external_id
+        CREATE UNIQUE INDEX IF NOT EXISTS unique_public_signal_external_id
         ON signals (external_id)
         WHERE user_id IS NULL AND external_id IS NOT NULL
     `);
@@ -108,13 +84,12 @@ async function initializeDatabase() {
     await pool.query(`
         CREATE TABLE IF NOT EXISTS saved_leads (
             id UUID PRIMARY KEY,
-            user_id UUID NOT NULL
-                REFERENCES users(id) ON DELETE CASCADE,
+            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             lead_id TEXT NOT NULL,
             title TEXT NOT NULL,
             location TEXT NOT NULL,
             type TEXT NOT NULL,
-            priority TEXT NOT NULL,
+            priority TEXT NOT NULL DEFAULT 'Medium',
             description TEXT,
             saved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (user_id, lead_id)
@@ -129,11 +104,75 @@ async function initializeDatabase() {
     console.log("Database tables ready!");
 }
 
+// Initialize database only once per server instance
+let databaseReady;
+
+function ensureDatabase() {
+    if (!databaseReady) {
+        databaseReady = initializeDatabase().catch((error) => {
+            databaseReady = null;
+            throw error;
+        });
+    }
+
+    return databaseReady;
+}
+
+// Make sure database tables exist before handling requests
+app.use(async (req, res, next) => {
+    try {
+        await ensureDatabase();
+        next();
+    } catch (error) {
+        console.error("Database initialization error:", error);
+        res.status(500).json({
+            message: "Database connection failed. Check DATABASE_URL."
+        });
+    }
+});
+
+// SESSION
+app.use(
+    session({
+        store: new PgSession({
+            pool: pool,
+            tableName: "permitpulse_sessions",
+            createTableIfMissing: true
+        }),
+        secret: process.env.SESSION_SECRET || "temporary-local-session-secret",
+        resave: false,
+        saveUninitialized: false,
+        proxy: true,
+        cookie: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        }
+    })
+);
+
+// AUTH MIDDLEWARE
+function requireAuth(req, res, next) {
+    if (!req.session || !req.session.userId) {
+        if (req.path.startsWith("/api/")) {
+            return res.status(401).json({
+                message: "Unauthorized"
+            });
+        }
+
+        return res.redirect("/login.html");
+    }
+
+    next();
+}
+
 // HOME
 app.get("/", (req, res) => {
     if (req.session.userId) {
         return res.redirect("/dashboard.html");
     }
+
     res.redirect("/login.html");
 });
 
@@ -147,7 +186,10 @@ app.use(express.static(path.join(__dirname, "public")));
 
 // HEALTH CHECK
 app.get("/api/health", (req, res) => {
-    res.json({ status: "OK", app: "PermitPulse" });
+    res.json({
+        status: "OK",
+        app: "PermitPulse"
+    });
 });
 
 // REGISTER
@@ -174,7 +216,7 @@ app.post("/api/auth/register", async (req, res) => {
             [normalizedEmail]
         );
 
-        if (existingUser.rows.length) {
+        if (existingUser.rows.length > 0) {
             return res.status(409).json({
                 message: "An account with this email already exists"
             });
@@ -187,18 +229,50 @@ app.post("/api/auth/register", async (req, res) => {
             `INSERT INTO users (id, name, email, password_hash)
              VALUES ($1, $2, $3, $4)
              RETURNING id, name, email`,
-            [userId, name.trim(), normalizedEmail, passwordHash]
+            [
+                userId,
+                name.trim(),
+                normalizedEmail,
+                passwordHash
+            ]
         );
 
-        req.session.userId = userId;
-        req.session.userName = result.rows[0].name;
+        const user = result.rows[0];
 
-        res.status(201).json({
-            message: "Account created successfully",
-            user: result.rows[0]
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error("Session regenerate error:", err);
+                return res.status(500).json({
+                    message: "Account created, but login session failed"
+                });
+            }
+
+            req.session.userId = user.id;
+            req.session.userName = user.name;
+
+            req.session.save((saveError) => {
+                if (saveError) {
+                    console.error("Session save error:", saveError);
+                    return res.status(500).json({
+                        message: "Account created, but session could not be saved"
+                    });
+                }
+
+                res.status(201).json({
+                    message: "Account created successfully",
+                    user
+                });
+            });
         });
     } catch (error) {
         console.error("Register error:", error);
+
+        if (error.code === "23505") {
+            return res.status(409).json({
+                message: "An account with this email already exists"
+            });
+        }
+
         res.status(500).json({
             message: "Could not create account"
         });
@@ -223,13 +297,14 @@ app.post("/api/auth/login", async (req, res) => {
             [normalizedEmail]
         );
 
-        if (!result.rows.length) {
+        if (result.rows.length === 0) {
             return res.status(401).json({
                 message: "Invalid email or password"
             });
         }
 
         const user = result.rows[0];
+
         const passwordMatches = await bcrypt.compare(
             password,
             user.password_hash
@@ -241,19 +316,38 @@ app.post("/api/auth/login", async (req, res) => {
             });
         }
 
-        req.session.userId = user.id;
-        req.session.userName = user.name;
-
-        res.json({
-            message: "Login successful",
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error("Session regenerate error:", err);
+                return res.status(500).json({
+                    message: "Could not create login session"
+                });
             }
+
+            req.session.userId = user.id;
+            req.session.userName = user.name;
+
+            req.session.save((saveError) => {
+                if (saveError) {
+                    console.error("Session save error:", saveError);
+                    return res.status(500).json({
+                        message: "Could not save login session"
+                    });
+                }
+
+                res.json({
+                    message: "Login successful",
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        email: user.email
+                    }
+                });
+            });
         });
     } catch (error) {
         console.error("Login error:", error);
+
         res.status(500).json({
             message: "Could not log in"
         });
@@ -268,15 +362,18 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
             [req.session.userId]
         );
 
-        if (!result.rows.length) {
+        if (result.rows.length === 0) {
             return res.status(404).json({
                 message: "User not found"
             });
         }
 
-        res.json({ user: result.rows[0] });
+        res.json({
+            user: result.rows[0]
+        });
     } catch (error) {
         console.error("Current user error:", error);
+
         res.status(500).json({
             message: "Could not load user"
         });
@@ -285,16 +382,31 @@ app.get("/api/auth/me", requireAuth, async (req, res) => {
 
 // LOGOUT
 app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy(error => {
+    if (!req.session) {
+        res.clearCookie("connect.sid");
+        return res.json({
+            message: "Logged out successfully"
+        });
+    }
+
+    req.session.destroy((error) => {
         if (error) {
             console.error("Logout error:", error);
+
             return res.status(500).json({
                 message: "Could not log out"
             });
         }
 
-        res.clearCookie("connect.sid");
-        res.json({ message: "Logged out successfully" });
+        res.clearCookie("connect.sid", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax"
+        });
+
+        res.json({
+            message: "Logged out successfully"
+        });
     });
 });
 
@@ -302,8 +414,7 @@ app.post("/api/auth/logout", (req, res) => {
 app.get("/api/signals", requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT *
-             FROM signals
+            `SELECT * FROM signals
              WHERE user_id IS NULL OR user_id = $1
              ORDER BY created_at DESC`,
             [req.session.userId]
@@ -312,6 +423,7 @@ app.get("/api/signals", requireAuth, async (req, res) => {
         res.json(result.rows);
     } catch (error) {
         console.error("Get signals error:", error);
+
         res.status(500).json({
             message: "Could not load signals"
         });
@@ -322,14 +434,16 @@ app.get("/api/signals", requireAuth, async (req, res) => {
 app.get("/api/signals/:id", requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT *
-             FROM signals
+            `SELECT * FROM signals
              WHERE id = $1
              AND (user_id IS NULL OR user_id = $2)`,
-            [req.params.id, req.session.userId]
+            [
+                req.params.id,
+                req.session.userId
+            ]
         );
 
-        if (!result.rows.length) {
+        if (result.rows.length === 0) {
             return res.status(404).json({
                 message: "Signal not found"
             });
@@ -338,6 +452,7 @@ app.get("/api/signals/:id", requireAuth, async (req, res) => {
         res.json(result.rows[0]);
     } catch (error) {
         console.error("Get signal error:", error);
+
         res.status(500).json({
             message: "Could not load signal"
         });
@@ -364,15 +479,14 @@ app.post("/api/signals", requireAuth, async (req, res) => {
 
         const result = await pool.query(
             `INSERT INTO signals
-                (id, user_id, title, location, type,
-                 priority, description, tags)
+             (id, user_id, title, location, type, priority, description, tags)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              RETURNING *`,
             [
                 randomUUID(),
                 req.session.userId,
-                title,
-                location,
+                title.trim(),
+                location.trim(),
                 type,
                 priority || "Medium",
                 description || "",
@@ -383,6 +497,7 @@ app.post("/api/signals", requireAuth, async (req, res) => {
         res.status(201).json(result.rows[0]);
     } catch (error) {
         console.error("Create signal error:", error);
+
         res.status(500).json({
             message: "Could not create signal"
         });
@@ -396,18 +511,24 @@ app.delete("/api/signals/:id", requireAuth, async (req, res) => {
             `DELETE FROM signals
              WHERE id = $1 AND user_id = $2
              RETURNING id`,
-            [req.params.id, req.session.userId]
+            [
+                req.params.id,
+                req.session.userId
+            ]
         );
 
-        if (!result.rows.length) {
+        if (result.rows.length === 0) {
             return res.status(404).json({
                 message: "Signal not found"
             });
         }
 
-        res.json({ message: "Signal deleted successfully" });
+        res.json({
+            message: "Signal deleted successfully"
+        });
     } catch (error) {
         console.error("Delete signal error:", error);
+
         res.status(500).json({
             message: "Could not delete signal"
         });
@@ -418,8 +539,7 @@ app.delete("/api/signals/:id", requireAuth, async (req, res) => {
 app.get("/api/saved-leads", requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT *
-             FROM saved_leads
+            `SELECT * FROM saved_leads
              WHERE user_id = $1
              ORDER BY saved_at DESC`,
             [req.session.userId]
@@ -428,17 +548,20 @@ app.get("/api/saved-leads", requireAuth, async (req, res) => {
         res.json(result.rows);
     } catch (error) {
         console.error("Get saved leads error:", error);
+
         res.status(500).json({
             message: "Could not load saved leads"
         });
     }
 });
 
-// SAVE LEAD
+// SAVE A LEAD
 app.post("/api/saved-leads", requireAuth, async (req, res) => {
     try {
         const {
             leadId,
+            lead_id,
+            id,
             title,
             location,
             type,
@@ -446,318 +569,134 @@ app.post("/api/saved-leads", requireAuth, async (req, res) => {
             description
         } = req.body;
 
-        if (
-            leadId === undefined ||
-            !title ||
-            !location ||
-            !type ||
-            !priority
-        ) {
+        const savedLeadId = String(leadId || lead_id || id || "");
+
+        if (!savedLeadId || !title || !location || !type) {
             return res.status(400).json({
-                message: "Missing saved lead information"
+                message: "Lead ID, title, location and type are required"
             });
         }
 
         const result = await pool.query(
             `INSERT INTO saved_leads
-                (id, user_id, lead_id, title, location,
-                 type, priority, description, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'New')
+             (id, user_id, lead_id, title, location, type, priority, description)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (user_id, lead_id)
              DO NOTHING
              RETURNING *`,
             [
                 randomUUID(),
                 req.session.userId,
-                String(leadId),
+                savedLeadId,
                 title,
                 location,
                 type,
-                priority,
+                priority || "Medium",
                 description || ""
             ]
         );
 
-        if (result.rows.length) {
-            return res.status(201).json(result.rows[0]);
+        if (result.rows.length === 0) {
+            return res.status(409).json({
+                message: "This lead is already saved"
+            });
         }
 
-        const existing = await pool.query(
-            `SELECT *
-             FROM saved_leads
-             WHERE user_id = $1 AND lead_id = $2`,
-            [req.session.userId, String(leadId)]
-        );
-
-        res.json(existing.rows[0]);
+        res.status(201).json(result.rows[0]);
     } catch (error) {
         console.error("Save lead error:", error);
+
         res.status(500).json({
             message: "Could not save lead"
         });
     }
 });
 
-// DELETE SAVED LEAD
-app.delete("/api/saved-leads/:leadId", requireAuth, async (req, res) => {
+// UPDATE SAVED LEAD STATUS
+app.patch("/api/saved-leads/:id", requireAuth, async (req, res) => {
     try {
+        const { status } = req.body;
+
+        if (!status) {
+            return res.status(400).json({
+                message: "Status is required"
+            });
+        }
+
         const result = await pool.query(
-            `DELETE FROM saved_leads
-             WHERE lead_id = $1 AND user_id = $2
-             RETURNING id`,
-            [String(req.params.leadId), req.session.userId]
+            `UPDATE saved_leads
+             SET status = $1
+             WHERE user_id = $2
+             AND (id::text = $3 OR lead_id = $3)
+             RETURNING *`,
+            [
+                status,
+                req.session.userId,
+                req.params.id
+            ]
         );
 
-        if (!result.rows.length) {
+        if (result.rows.length === 0) {
             return res.status(404).json({
                 message: "Saved lead not found"
             });
         }
 
-        res.json({ message: "Saved lead removed successfully" });
+        res.json(result.rows[0]);
     } catch (error) {
-        console.error("Delete saved lead error:", error);
+        console.error("Update saved lead error:", error);
+
         res.status(500).json({
-            message: "Could not remove saved lead"
+            message: "Could not update saved lead"
         });
     }
 });
 
-// UPDATE SAVED LEAD STATUS
-app.patch(
-    "/api/saved-leads/:leadId/status",
-    requireAuth,
-    async (req, res) => {
-        try {
-            const { status } = req.body;
-            const { leadId } = req.params;
+// DELETE SAVED LEAD
+app.delete("/api/saved-leads/:id", requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `DELETE FROM saved_leads
+             WHERE user_id = $1
+             AND (id::text = $2 OR lead_id = $2)
+             RETURNING id`,
+            [
+                req.session.userId,
+                req.params.id
+            ]
+        );
 
-            if (
-                typeof status !== "string" ||
-                !status.trim() ||
-                status.length > 50
-            ) {
-                return res.status(400).json({
-                    message: "Please provide a valid status"
-                });
-            }
-
-            const result = await pool.query(
-                `UPDATE saved_leads
-                 SET status = $1
-                 WHERE lead_id = $2 AND user_id = $3
-                 RETURNING *`,
-                [status.trim(), String(leadId), req.session.userId]
-            );
-
-            if (!result.rows.length) {
-                return res.status(404).json({
-                    message: "Saved lead not found"
-                });
-            }
-
-            res.json({
-                message: "Lead status updated",
-                lead: result.rows[0]
-            });
-        } catch (error) {
-            console.error("Update lead status error:", error);
-            res.status(500).json({
-                message: "Could not update lead status"
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "Saved lead not found"
             });
         }
-    }
-);
 
-// CSV PARSER
-function parseCSV(text) {
-    const rows = [];
-    let row = [];
-    let value = "";
-    let insideQuotes = false;
-
-    for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-        const next = text[i + 1];
-
-        if (char === '"' && insideQuotes && next === '"') {
-            value += '"';
-            i++;
-        } else if (char === '"') {
-            insideQuotes = !insideQuotes;
-        } else if (char === "," && !insideQuotes) {
-            row.push(value.trim());
-            value = "";
-        } else if (
-            (char === "\n" || char === "\r") &&
-            !insideQuotes
-        ) {
-            if (char === "\r" && next === "\n") i++;
-            row.push(value.trim());
-            if (row.some(cell => cell !== "")) rows.push(row);
-            row = [];
-            value = "";
-        } else {
-            value += char;
-        }
-    }
-
-    row.push(value.trim());
-    if (row.some(cell => cell !== "")) rows.push(row);
-    if (rows.length < 2) return [];
-
-    const headers = rows[0].map(header =>
-        header.trim().toLowerCase()
-    );
-
-    return rows.slice(1).map(cells => {
-        const record = {};
-        headers.forEach((header, index) => {
-            record[header] = cells[index] || "";
+        res.json({
+            message: "Saved lead deleted successfully"
         });
-        return record;
-    });
+    } catch (error) {
+        console.error("Delete saved lead error:", error);
+
+        res.status(500).json({
+            message: "Could not delete saved lead"
+        });
+    }
+});
+
+// START SERVER LOCALLY
+if (require.main === module) {
+    ensureDatabase()
+        .then(() => {
+            app.listen(PORT, () => {
+                console.log(`PermitPulse running at http://localhost:${PORT}`);
+            });
+        })
+        .catch((error) => {
+            console.error("Could not start PermitPulse:", error);
+            process.exit(1);
+        });
 }
 
-// IMPORT PUBLIC SIGNALS FROM CSV
-app.post(
-    "/api/admin/import-signals",
-    express.text({
-        type: ["text/csv", "application/csv"],
-        limit: "2mb"
-    }),
-    async (req, res) => {
-        try {
-            const importSecret = process.env.IMPORT_SECRET;
-
-            if (!importSecret) {
-                return res.status(500).json({
-                    message: "IMPORT_SECRET is not configured in .env"
-                });
-            }
-
-            if (req.headers["x-import-secret"] !== importSecret) {
-                return res.status(403).json({
-                    message: "Access denied"
-                });
-            }
-
-            if (typeof req.body !== "string" || !req.body.trim()) {
-                return res.status(400).json({
-                    message: "Please provide CSV content"
-                });
-            }
-
-            const records = parseCSV(req.body);
-
-            if (!records.length) {
-                return res.status(400).json({
-                    message: "CSV has no data rows"
-                });
-            }
-
-            let importedOrUpdated = 0;
-            let skipped = 0;
-
-            for (const record of records) {
-                const externalId = record.external_id;
-                const title = record.title;
-                const location = record.location;
-                const type = record.type;
-
-                if (!externalId || !title || !location || !type) {
-                    skipped++;
-                    continue;
-                }
-
-                const priority = ["Low", "Medium", "High"].includes(
-                    record.priority
-                ) ? record.priority : "Medium";
-
-                const sourceUrl = record.source_url || null;
-
-                if (sourceUrl) {
-                    try {
-                        const parsedUrl = new URL(sourceUrl);
-
-                        if (
-                            parsedUrl.protocol !== "http:" &&
-                            parsedUrl.protocol !== "https:"
-                        ) {
-                            skipped++;
-                            continue;
-                        }
-                    } catch {
-                        skipped++;
-                        continue;
-                    }
-                }
-
-                const tags = record.tags
-                    ? record.tags.split(";")
-                        .map(tag => tag.trim())
-                        .filter(Boolean)
-                    : [];
-
-                await pool.query(
-                    `INSERT INTO signals (
-                        id, user_id, title, location, type, priority,
-                        description, tags, source_name, source_url, external_id
-                    )
-                    VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-                    ON CONFLICT (external_id)
-                    WHERE user_id IS NULL AND external_id IS NOT NULL
-                    DO UPDATE SET
-                        title = EXCLUDED.title,
-                        location = EXCLUDED.location,
-                        type = EXCLUDED.type,
-                        priority = EXCLUDED.priority,
-                        description = EXCLUDED.description,
-                        tags = EXCLUDED.tags,
-                        source_name = EXCLUDED.source_name,
-                        source_url = EXCLUDED.source_url`,
-                    [
-                        randomUUID(),
-                        title,
-                        location,
-                        type,
-                        priority,
-                        record.description || "",
-                        tags,
-                        record.source_name || "Official public source",
-                        sourceUrl,
-                        externalId
-                    ]
-                );
-
-                importedOrUpdated++;
-            }
-
-            res.json({
-                message: "CSV import completed",
-                processed: records.length,
-                importedOrUpdated,
-                skipped
-            });
-        } catch (error) {
-            console.error("CSV import error:", error);
-            res.status(500).json({
-                message: "Could not import CSV signals"
-            });
-        }
-    }
-);
-
-// START SERVER
-initializeDatabase()
-    .then(() => {
-        app.listen(PORT, () => {
-            console.log(
-                `PermitPulse running at http://localhost:${PORT}`
-            );
-        });
-    })
-    .catch(error => {
-        console.error("Database initialization failed:", error);
-        process.exit(1);
-    });
+// Export for Vercel
+module.exports = app;
