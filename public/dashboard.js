@@ -610,19 +610,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const data = await response.json();
-            const apiSignals = data.signals || [];
+            const apiSignals = Array.isArray(data)
+                ? data
+                : (data.signals || []);
 
-            apiSignals.forEach(signal => {
-
-                // Prevent duplicates
-                if (
-                    signalCards.some(
-                        card => card.dataset.id === signal.id
-                    )
-                ) {
-                    return;
-                }
-
+            apiSignals.forEach((signal) => {
                 const card = createApiCard(signal);
 
                 if (!card) return;
@@ -646,20 +638,19 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
 
             console.error("PermitPulse API error:", error);
-
         }
     }
 
-    // ==========================================
-    // INITIALIZE
-    // ==========================================
+// ==========================================
+// INITIALIZE
+// ==========================================
 
-    updateStats();
-    updateAllStatusBadges();
-    renderSavedLeads();
-    filterSignals();
+updateStats();
+updateAllStatusBadges();
+renderSavedLeads();
+filterSignals();
 
-    // Fetch records from backend
-    loadApiSignals();
+// Fetch records from backend
+loadApiSignals();
 
 });

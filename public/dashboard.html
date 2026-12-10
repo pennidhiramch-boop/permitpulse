@@ -424,6 +424,11 @@
             width: 160px;
         }
 
+        .search-box input:focus,
+        .filters select:focus {
+            outline: 1px solid var(--lime);
+        }
+
         .signal-list {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -524,6 +529,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
         }
 
         .signal-source {
@@ -546,6 +552,41 @@
             border-color: var(--lime);
             background: var(--lime-soft);
             color: var(--lime);
+        }
+
+        .source-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font: 9px var(--mono);
+            margin-bottom: 14px;
+        }
+
+        .source-status.available {
+            color: var(--lime);
+        }
+
+        .source-status.missing {
+            color: #e6b96d;
+        }
+
+        .source-link {
+            display: inline-block;
+            color: var(--lime);
+            font-size: 12px;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(199, 243, 107, .35);
+            padding-bottom: 3px;
+            overflow-wrap: anywhere;
+        }
+
+        .source-link:hover {
+            border-color: var(--lime);
+        }
+
+        .source-summary {
+            color: var(--muted);
+            font: 10px var(--mono);
         }
 
         .empty-state {
@@ -732,7 +773,7 @@
             padding: 12px;
         }
 
-        @media (max-width: 1100px) {
+        @media(max-width:1100px) {
             .stats-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -742,7 +783,7 @@
             }
         }
 
-        @media (max-width: 760px) {
+        @media(max-width:760px) {
             .sidebar {
                 position: static;
                 width: 100%;
@@ -804,6 +845,7 @@
             .filters select {
                 flex: 1;
                 width: auto;
+                min-width: 130px;
             }
 
             .footer {
@@ -811,7 +853,7 @@
             }
         }
 
-        @media (max-width: 420px) {
+        @media(max-width:420px) {
             .stats-grid {
                 gap: 9px;
             }
@@ -885,20 +927,23 @@
                     <div class="stat-number" id="totalSignals">00</div>
                     <div class="stat-caption">Projects in database</div>
                 </article>
+
                 <article class="stat-card">
                     <div class="stat-label">HIGH POTENTIAL</div>
                     <div class="stat-number" id="highSignals">00</div>
                     <div class="stat-caption highlight">Priority signals</div>
                 </article>
+
                 <article class="stat-card">
                     <div class="stat-label">SAVED LEADS</div>
                     <div class="stat-number" id="savedSignals">00</div>
                     <div class="stat-caption">Your shortlist</div>
                 </article>
+
                 <article class="stat-card">
                     <div class="stat-label">MARKET COVERAGE</div>
-                    <div class="stat-number">HYD</div>
-                    <div class="stat-caption">Configured market</div>
+                    <div class="stat-number" id="cityCoverage">00</div>
+                    <div class="stat-caption">Cities covered</div>
                 </article>
             </section>
 
@@ -916,6 +961,14 @@
                         <input type="search" id="signalSearch" placeholder="Search projects or locations..."
                             aria-label="Search project signals">
                     </div>
+
+                    <select id="cityFilter" aria-label="Filter by city">
+                        <option value="all">All cities</option>
+                        <option value="Hyderabad">Hyderabad</option>
+                        <option value="Pune">Pune</option>
+                        <option value="Ahmedabad">Ahmedabad</option>
+                    </select>
+
                     <select id="typeFilter" aria-label="Filter by project type">
                         <option value="all">All types</option>
                         <option value="retail">Retail</option>
@@ -923,7 +976,10 @@
                         <option value="hospitality">Hospitality</option>
                         <option value="healthcare">Healthcare</option>
                         <option value="education">Education</option>
+                        <option value="residential">Residential</option>
+                        <option value="mixed-use">Mixed-use</option>
                     </select>
+
                     <select id="priorityFilter" aria-label="Filter by priority">
                         <option value="all">All priorities</option>
                         <option value="high">High potential</option>
@@ -981,6 +1037,16 @@
             </div>
 
             <div class="modal-section">
+                <h3>ORIGINAL SOURCE</h3>
+                <div id="modalSourceStatus" class="source-status missing">
+                    ⚠ SOURCE NEEDS REVIEW
+                </div>
+                <p class="source-summary" id="modalSourceSummary"></p>
+                <a id="modalSourceLink" class="source-link" href="#" target="_blank" rel="noopener noreferrer"
+                    hidden>Open original source ↗</a>
+            </div>
+
+            <div class="modal-section">
                 <h3>LEAD STATUS</h3>
                 <select class="status-select" id="leadStatus">
                     <option value="New">New</option>
@@ -1001,14 +1067,18 @@
             const logoutButton = $("logoutButton");
             const signalList = $("signalList");
             const emptyState = $("emptyState");
+
             const searchInput = $("signalSearch");
+            const cityFilter = $("cityFilter");
             const typeFilter = $("typeFilter");
             const priorityFilter = $("priorityFilter");
+
             const savedList = $("savedList");
             const savedCounter = $("savedCounter");
             const savedSignals = $("savedSignals");
             const totalSignals = $("totalSignals");
             const highSignals = $("highSignals");
+            const cityCoverage = $("cityCoverage");
             const signalNavCount = $("signalNavCount");
 
             const modal = $("projectModal");
@@ -1019,6 +1089,9 @@
             const modalDescription = $("modalDescription");
             const modalReason = $("modalReason");
             const modalTags = $("modalTags");
+            const modalSourceStatus = $("modalSourceStatus");
+            const modalSourceSummary = $("modalSourceSummary");
+            const modalSourceLink = $("modalSourceLink");
             const leadStatus = $("leadStatus");
 
             let cards = [];
@@ -1037,8 +1110,10 @@
                 const data = await response.json();
                 const user = data.user || data;
 
-                userName.textContent = "Welcome, " + (user.name || user.email || "User");
+                userName.textContent = "Welcome, " +
+                    (user.name || user.email || "User");
             } catch (error) {
+                console.error("Session check failed:", error);
                 location.href = "/login.html";
                 return;
             }
@@ -1064,9 +1139,11 @@
             });
 
             function text(value, fallback = "") {
-                if (value === null || value === undefined || String(value).trim() === "") {
+                if (value === null || value === undefined ||
+                    String(value).trim() === "") {
                     return fallback;
                 }
+
                 return String(value).trim();
             }
 
@@ -1088,6 +1165,31 @@
                 return "medium";
             }
 
+            function normalizeType(value) {
+                const type = text(value, "commercial")
+                    .toLowerCase()
+                    .replace(/[_\s]+/g, "-");
+
+                if (type.includes("health")) return "healthcare";
+                if (type.includes("education") || type.includes("school")) return "education";
+                if (type.includes("hospital") || type.includes("hotel")) return "hospitality";
+                if (type.includes("residential") || type.includes("housing")) return "residential";
+                if (type.includes("mixed")) return "mixed-use";
+                if (type.includes("retail") || type.includes("shop")) return "retail";
+
+                return type;
+            }
+
+            function normalizeCity(locationName) {
+                const location = text(locationName).toLowerCase();
+
+                if (location.includes("hyderabad")) return "Hyderabad";
+                if (location.includes("pune")) return "Pune";
+                if (location.includes("ahmedabad")) return "Ahmedabad";
+
+                return "Other";
+            }
+
             function normalizeTags(signal) {
                 let tags = signal.tags || signal.tag || [];
 
@@ -1104,6 +1206,31 @@
                 return tags.map(tag => text(tag)).filter(Boolean);
             }
 
+            // Only allow real HTTP/HTTPS source links.
+            function safeSourceUrl(signal) {
+                const rawUrl = text(
+                    signal.source_url ||
+                    signal.source_link ||
+                    signal.sourceUrl ||
+                    signal.url
+                );
+
+                if (!rawUrl) return "";
+
+                try {
+                    const parsed = new URL(rawUrl);
+
+                    if (parsed.protocol !== "https:" &&
+                        parsed.protocol !== "http:") {
+                        return "";
+                    }
+
+                    return parsed.href;
+                } catch {
+                    return "";
+                }
+            }
+
             function createSignalCard(signal) {
                 const id = text(signal.id || signal.signal_id);
 
@@ -1111,9 +1238,22 @@
 
                 const title = text(signal.title, "Untitled project");
                 const locationName = text(signal.location, "Location not provided");
-                const type = text(signal.type || signal.category, "commercial").toLowerCase();
+                const type = normalizeType(signal.type || signal.category);
                 const priority = normalizePriority(signal.priority);
                 const description = text(signal.description, "No description provided.");
+
+                const sourceName = text(
+                    signal.source_name || signal.source,
+                    "DATABASE SIGNAL"
+                );
+
+                const sourceUrl = safeSourceUrl(signal);
+                const sourceSummary = text(
+                    signal.source_summary || signal.source_description,
+                    ""
+                );
+
+                const city = normalizeCity(locationName);
 
                 const card = makeElement("article", "signal-card");
 
@@ -1122,16 +1262,29 @@
                 card.dataset.location = locationName;
                 card.dataset.type = type;
                 card.dataset.priority = priority;
+                card.dataset.city = city;
+                card.dataset.source = sourceName;
+                card.dataset.sourceUrl = sourceUrl;
+                card.dataset.sourceSummary = sourceSummary;
 
                 const top = makeElement("div", "signal-top");
+
                 top.append(
                     makeElement("span", "signal-category", type.toUpperCase()),
-                    makeElement("span", "priority " + priority, priority.toUpperCase() + " POTENTIAL")
+                    makeElement(
+                        "span",
+                        "priority " + priority,
+                        priority.toUpperCase() + " POTENTIAL"
+                    )
                 );
 
                 const heading = makeElement("h3", "", title);
                 const location = makeElement("p", "signal-location", "⌖ " + locationName);
-                const descriptionElement = makeElement("p", "signal-description", description);
+                const descriptionElement = makeElement(
+                    "p",
+                    "signal-description",
+                    description
+                );
 
                 const tags = makeElement("div", "signal-tags");
 
@@ -1139,8 +1292,14 @@
                     tags.appendChild(makeElement("span", "", tag));
                 });
 
+                const sourceStatus = makeElement(
+                    "div",
+                    "source-status " + (sourceUrl ? "available" : "missing"),
+                    sourceUrl ? "✓ SOURCE AVAILABLE" : "⚠ NEEDS SOURCE REVIEW"
+                );
+
                 const bottom = makeElement("div", "signal-bottom");
-                const source = makeElement("span", "signal-source", text(signal.source_name || signal.source, "DATABASE SIGNAL"));
+                const source = makeElement("span", "signal-source", sourceName);
 
                 const saveButton = makeElement("button", "save-button", "+ Save lead");
                 saveButton.type = "button";
@@ -1148,7 +1307,15 @@
                 saveButton.setAttribute("aria-pressed", "false");
 
                 bottom.append(source, saveButton);
-                card.append(top, heading, location, descriptionElement, tags, bottom);
+                card.append(
+                    top,
+                    heading,
+                    location,
+                    descriptionElement,
+                    tags,
+                    sourceStatus,
+                    bottom
+                );
 
                 return card;
             }
@@ -1161,24 +1328,35 @@
                 ).padStart(2, "0");
 
                 signalNavCount.textContent = String(cards.length).padStart(2, "0");
+
+                const cities = new Set(
+                    cards
+                        .map(card => card.dataset.city)
+                        .filter(city => city && city !== "Other")
+                );
+
+                cityCoverage.textContent = String(cities.size).padStart(2, "0");
             }
 
             function filterCards() {
                 const term = searchInput.value.trim().toLowerCase();
+                const selectedCity = cityFilter.value;
                 const selectedType = typeFilter.value;
                 const selectedPriority = priorityFilter.value;
 
                 let visibleCount = 0;
 
                 cards.forEach(card => {
-                    const searchText = (
-                        card.dataset.title + " " +
-                        card.dataset.location + " " +
-                        card.querySelector(".signal-description").textContent
-                    ).toLowerCase();
+                    const searchText = [
+                        card.dataset.title,
+                        card.dataset.location,
+                        card.querySelector(".signal-description").textContent,
+                        card.dataset.source
+                    ].join(" ").toLowerCase();
 
                     const visible =
                         searchText.includes(term) &&
+                        (selectedCity === "all" || card.dataset.city === selectedCity) &&
                         (selectedType === "all" || card.dataset.type === selectedType) &&
                         (selectedPriority === "all" || card.dataset.priority === selectedPriority);
 
@@ -1188,9 +1366,11 @@
                 });
 
                 if (cards.length === 0) {
-                    emptyState.textContent = "No project signals are available in your database yet.";
+                    emptyState.textContent =
+                        "No project signals are available in your database yet.";
                 } else {
-                    emptyState.textContent = "No signals match your search or filters.";
+                    emptyState.textContent =
+                        "No signals match your search or filters.";
                 }
 
                 emptyState.style.display = visibleCount === 0 ? "block" : "none";
@@ -1198,11 +1378,14 @@
             }
 
             searchInput.addEventListener("input", filterCards);
+            cityFilter.addEventListener("change", filterCards);
             typeFilter.addEventListener("change", filterCards);
             priorityFilter.addEventListener("change", filterCards);
 
             function findSavedLead(id) {
-                return savedLeads.find(lead => String(lead.lead_id) === String(id));
+                return savedLeads.find(
+                    lead => String(lead.lead_id) === String(id)
+                );
             }
 
             async function loadSavedLeads() {
@@ -1236,10 +1419,16 @@
 
                 if (savedLeads.length === 0) {
                     const empty = makeElement("div", "saved-empty");
-                    const heading = makeElement("h3", "", "No saved projects yet");
-                    const paragraph = makeElement("p", "", "Save promising signals above to build your shortlist.");
 
-                    empty.append(heading, paragraph);
+                    empty.append(
+                        makeElement("h3", "", "No saved projects yet"),
+                        makeElement(
+                            "p",
+                            "",
+                            "Save promising signals above to build your shortlist."
+                        )
+                    );
+
                     savedList.appendChild(empty);
                 }
 
@@ -1249,17 +1438,28 @@
 
                     info.append(
                         makeElement("h3", "", text(lead.title, "Saved project")),
-                        makeElement("p", "", text(lead.location, "Location not provided") + " · " + text(lead.type)),
+                        makeElement(
+                            "p",
+                            "",
+                            text(lead.location, "Location not provided") +
+                            " · " + text(lead.type)
+                        ),
                         makeElement("p", "", "Status: " + text(lead.status, "New"))
                     );
 
-                    const removeButton = makeElement("button", "remove-saved", "Remove");
+                    const removeButton = makeElement(
+                        "button",
+                        "remove-saved",
+                        "Remove"
+                    );
+
                     removeButton.type = "button";
 
                     removeButton.addEventListener("click", async () => {
                         try {
                             const response = await fetch(
-                                "/api/saved-leads/" + encodeURIComponent(lead.lead_id),
+                                "/api/saved-leads/" +
+                                encodeURIComponent(lead.lead_id),
                                 { method: "DELETE" }
                             );
 
@@ -1344,7 +1544,9 @@
                 commercial: "Commercial properties may need building identification, tenant directories, wayfinding and lobby signage.",
                 hospitality: "Hospitality projects may need brand signage, directional signs and guest-facing identification.",
                 healthcare: "Healthcare facilities may need directional systems, room identification and exterior signs.",
-                education: "Educational campuses may need campus identification, building signs and navigation systems."
+                education: "Educational campuses may need campus identification, building signs and navigation systems.",
+                residential: "Residential developments may need entrance signage, building identification, parking signs and wayfinding.",
+                "mixed-use": "Mixed-use developments may need building identification, tenant directories, retail signage and wayfinding."
             };
 
             function updateModalStatus() {
@@ -1370,7 +1572,8 @@
                 modalTitle.textContent = card.dataset.title;
                 modalCategory.textContent = card.dataset.type.toUpperCase();
                 modalLocation.textContent = "⌖ " + card.dataset.location;
-                modalDescription.textContent = card.querySelector(".signal-description").textContent.trim();
+                modalDescription.textContent =
+                    card.querySelector(".signal-description").textContent.trim();
 
                 modalReason.textContent =
                     signageReasons[card.dataset.type] ||
@@ -1379,10 +1582,35 @@
                 modalTags.innerHTML = "";
 
                 card.querySelectorAll(".signal-tags span").forEach(tag => {
-                    modalTags.appendChild(makeElement("span", "", tag.textContent));
+                    modalTags.appendChild(
+                        makeElement("span", "", tag.textContent)
+                    );
                 });
 
+                // Display original source information.
+                const sourceUrl = card.dataset.sourceUrl;
+
+                modalSourceLink.hidden = true;
+                modalSourceLink.removeAttribute("href");
+
+                if (sourceUrl) {
+                    modalSourceStatus.className = "source-status available";
+                    modalSourceStatus.textContent = "✓ SOURCE LINK AVAILABLE";
+
+                    modalSourceLink.href = sourceUrl;
+                    modalSourceLink.hidden = false;
+                } else {
+                    modalSourceStatus.className = "source-status missing";
+                    modalSourceStatus.textContent = "⚠ SOURCE NEEDS REVIEW";
+                }
+
+                modalSourceSummary.textContent =
+                    card.dataset.sourceSummary ||
+                    "Source attribution: " + card.dataset.source +
+                    ". A source link has not been provided for this signal.";
+
                 updateModalStatus();
+
                 modal.classList.add("open");
                 document.body.style.overflow = "hidden";
             }
@@ -1418,6 +1646,7 @@
                 }
             });
 
+            // Update lead status.
             leadStatus.addEventListener("change", async () => {
                 if (!activeCard) return;
 
@@ -1437,7 +1666,8 @@
 
                 try {
                     const response = await fetch(
-                        "/api/saved-leads/" + encodeURIComponent(id) + "/status",
+                        "/api/saved-leads/" +
+                        encodeURIComponent(id) + "/status",
                         {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
@@ -1448,10 +1678,14 @@
                     const result = await response.json().catch(() => ({}));
 
                     if (!response.ok) {
-                        throw new Error(result.message || "Could not update lead status.");
+                        throw new Error(
+                            result.message || "Could not update lead status."
+                        );
                     }
 
-                    const updatedLead = result.lead || { ...lead, status: newStatus };
+                    const updatedLead = result.lead ||
+                        { ...lead, status: newStatus };
+
                     const index = savedLeads.findIndex(
                         item => String(item.lead_id) === String(id)
                     );
@@ -1469,7 +1703,7 @@
                 }
             });
 
-            // Load real signals from the database API.
+            // Load signals from the database.
             try {
                 const response = await fetch("/api/signals");
 
@@ -1515,7 +1749,7 @@
                     "Could not load project signals. Check that the server is running and /api/signals is available.";
             }
 
-            // Load saved leads from the database.
+            // Load saved leads.
             try {
                 await loadSavedLeads();
             } catch (error) {
@@ -1524,6 +1758,7 @@
                 savedList.innerHTML = "";
 
                 const empty = makeElement("div", "saved-empty");
+
                 empty.append(
                     makeElement("h3", "", "Could not load saved leads"),
                     makeElement("p", "", "Please refresh and try again.")
