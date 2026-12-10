@@ -705,7 +705,7 @@ app.post("/api/saved-leads", requireAuth, async (req, res) => {
 // UPDATE SAVED LEAD STATUS
 // ===============================
 
-app.patch("/api/saved-leads/:leadId", requireAuth, async (req, res) => {
+app.patch("/api/saved-leads/:leadId/status", requireAuth, async (req, res) => {
     try {
         const { status } = req.body;
 
