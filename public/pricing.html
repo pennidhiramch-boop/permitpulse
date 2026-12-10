@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing — PermitPulse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #080d12;
+            --panel: #101820;
+            --border: #24313b;
+            --lime: #c7f36b;
+            --muted: #8996a1;
+            --white: #f4f7f1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--white);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        nav {
+            height: 78px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 8%;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -1.3px;
+        }
+
+        .logo span {
+            color: var(--lime)
+        }
+
+        .back {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back:hover {
+            color: var(--lime)
+        }
+
+        main {
+            max-width: 1150px;
+            margin: auto;
+            padding: 75px 24px 90px;
+        }
+
+        .heading {
+            text-align: center;
+            margin-bottom: 52px
+        }
+
+        .eyebrow {
+            color: var(--lime);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(38px, 6vw, 65px);
+            line-height: 1.08;
+            letter-spacing: -2.5px;
+        }
+
+        h1 span {
+            color: var(--lime)
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 18px auto 0;
+            max-width: 550px;
+            line-height: 1.7;
+        }
+
+        .pricing {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .plan {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            padding: 30px 25px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .plan.featured {
+            border: 1px solid var(--lime);
+            background: linear-gradient(160deg, #18251b, #101820 65%);
+            transform: translateY(-10px);
+        }
+
+        .popular {
+            position: absolute;
+            top: -13px;
+            right: 20px;
+            background: var(--lime);
+            color: #10170a;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .plan-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            min-height: 43px;
+            margin-top: 9px;
+        }
+
+        .price {
+            font-family: 'Syne', sans-serif;
+            font-size: 39px;
+            font-weight: 800;
+            margin-top: 24px;
+        }
+
+        .price small {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .plan ul {
+            list-style: none;
+            margin: 25px 0 30px;
+            flex: 1;
+        }
+
+        .plan li {
+            font-size: 13px;
+            color: #d0d8d1;
+            padding: 11px 0;
+            border-bottom: 1px solid #202c34;
+        }
+
+        .plan li::before {
+            content: "✓";
+            color: var(--lime);
+            margin-right: 10px;
+            font-weight: 800;
+        }
+
+        .cta {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            padding: 13px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            color: var(--white);
+            font-weight: 700;
+            font-size: 13px;
+            transition: .2s;
+        }
+
+        .cta:hover {
+            border-color: var(--lime);
+            color: var(--lime)
+        }
+
+        .featured .cta {
+            background: var(--lime);
+            color: #10170a;
+            border-color: var(--lime);
+        }
+
+        .featured .cta:hover {
+            background: #d8ff8d
+        }
+
+        .note {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 35px;
+            line-height: 1.7;
+        }
+
+        footer {
+            text-align: center;
+            border-top: 1px solid var(--border);
+            padding: 25px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media(max-width:800px) {
+            .pricing {
+                grid-template-columns: 1fr;
+                gap: 25px
+            }
+
+            .plan.featured {
+                transform: none
+            }
+
+            main {
+                padding-top: 55px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="logo">Permit<span>Pulse</span></div>
+        <a class="back" href="/dashboard.html">← Back to dashboard</a>
+    </nav>
+
+    <main>
+        <section class="heading">
+            <div class="eyebrow">SIMPLE. TRANSPARENT. BUILT FOR GROWTH.</div>
+            <h1>Find opportunities.<br><span>Grow your business.</span></h1>
+            <p class="subtitle">
+                Choose the right PermitPulse plan for your signage business.
+                Start exploring opportunities and scale when you're ready.
+            </p>
+        </section>
+
+        <section class="pricing">
+
+            <article class="plan">
+                <div class="plan-name">Free</div>
+                <p class="description">For individuals exploring new project opportunities.</p>
+                <div class="price">₹0 <small>/ forever</small></div>
+                <ul>
+                    <li>Access to limited project signals</li>
+                    <li>Basic city filters</li>
+                    <li>Save and manage leads</li>
+                    <li>Basic project information</li>
+                </ul>
+                <a class="cta" href="/dashboard.html">Current experience</a>
+            </article>
+
+            <article class="plan featured">
+                <div class="popular">MOST POPULAR</div>
+                <div class="plan-name">Pro</div>
+                <p class="description">For growing signage businesses ready for more opportunities.</p>
+                <div class="price">₹999 <small>/ month</small></div>
+                <ul>
+                    <li>Expanded project signal access</li>
+                    <li>Advanced city and type filters</li>
+                    <li>Priority lead intelligence</li>
+                    <li>Detailed project insights</li>
+                    <li>Lead export tools</li>
+                    <li>Opportunity tracking</li>
+                </ul>
+                <a class="cta" href="mailto:hello@permitpulse.in?subject=PermitPulse%20Pro%20Interest">Register
+                    interest</a>
+            </article>
+
+            <article class="plan">
+                <div class="plan-name">Agency</div>
+                <p class="description">For agencies managing multiple clients and teams.</p>
+                <div class="price">Custom</div>
+                <ul>
+                    <li>Everything in Pro</li>
+                    <li>Multiple team members</li>
+                    <li>Shared lead pipeline</li>
+                    <li>Market intelligence</li>
+                    <li>Team-level access</li>
+                    <li>Custom onboarding</li>
+                </ul>
+                <a class="cta" href="mailto:hello@permitpulse.in?subject=PermitPulse%20Agency%20Enquiry">Contact us</a>
+            </article>
+
+        </section>
+
+        <p class="note">
+            Pro pricing is proposed and subject to launch confirmation.
+            Paid features and subscriptions are not yet activated.
+        </p>
+    </main>
+
+    <footer>© 2026 PermitPulse · Turning project activity into business opportunity.</footer>
+</body>
+
+</html>
