@@ -57,6 +57,12 @@ async function initializeDatabase() {
         )
     `);
 
+    // Add a default Free plan to existing and new users.
+    await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'
+    `);
+
     await pool.query(`
         CREATE TABLE IF NOT EXISTS signals (
             id UUID PRIMARY KEY,
@@ -116,7 +122,7 @@ async function initializeDatabase() {
 // Run database setup before handling requests.
 const databaseReady = initializeDatabase();
 
-// Wait for the database before using the session store or routes.
+// Wait for database setup before using routes.
 app.use(async (req, res, next) => {
     try {
         await databaseReady;
@@ -261,7 +267,7 @@ app.post("/api/auth/register", async (req, res) => {
             `INSERT INTO users
                 (id, name, email, password_hash)
              VALUES ($1, $2, $3, $4)
-             RETURNING id, name, email`,
+             RETURNING id, name, email, plan`,
             [
                 userId,
                 name.trim(),
@@ -385,7 +391,8 @@ app.post("/api/auth/login", async (req, res) => {
                     user: {
                         id: user.id,
                         name: user.name,
-                        email: user.email
+                        email: user.email,
+                        plan: user.plan || "free"
                     }
                 });
             });
@@ -406,7 +413,7 @@ app.post("/api/auth/login", async (req, res) => {
 app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT id, name, email
+            `SELECT id, name, email, plan
              FROM users
              WHERE id = $1`,
             [req.session.userId]
